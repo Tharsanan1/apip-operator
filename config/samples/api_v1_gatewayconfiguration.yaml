@@ -1,0 +1,9 @@
+apiVersion: api.openchoreo.dev/v1
+kind: GatewayConfiguration
+metadata:
+  labels:
+    app.kubernetes.io/name: open-choreo-operator
+    app.kubernetes.io/managed-by: kustomize
+  name: gatewayconfiguration-sample
+spec:
+  # TODO(user): Add fields here

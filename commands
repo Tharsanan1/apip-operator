@@ -1,0 +1,5 @@
+kubebuilder init --domain openchoreo.dev --repo github.com/openchoreo/openchoreo
+
+kubebuilder create api --group api --version v1 --kind GatewayConfiguration
+kubebuilder create api --group api --version v1 --kind APIConfiguration
+

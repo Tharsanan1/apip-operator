@@ -1,0 +1,9 @@
+apiVersion: api.openchoreo.dev/v1
+kind: APIConfiguration
+metadata:
+  labels:
+    app.kubernetes.io/name: open-choreo-operator
+    app.kubernetes.io/managed-by: kustomize
+  name: apiconfiguration-sample
+spec:
+  # TODO(user): Add fields here

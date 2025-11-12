@@ -1,0 +1,23 @@
+# permissions for end users to view apiconfigurations.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  labels:
+    app.kubernetes.io/name: open-choreo-operator
+    app.kubernetes.io/managed-by: kustomize
+  name: apiconfiguration-viewer-role
+rules:
+- apiGroups:
+  - api.openchoreo.dev
+  resources:
+  - apiconfigurations
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - api.openchoreo.dev
+  resources:
+  - apiconfigurations/status
+  verbs:
+  - get
