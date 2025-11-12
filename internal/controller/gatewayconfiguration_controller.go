@@ -25,12 +25,15 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/log"
 
 	apiv1 "github.com/openchoreo/openchoreo/api/v1"
+	"github.com/openchoreo/openchoreo/internal/config"
+	"github.com/openchoreo/openchoreo/internal/k8sutil"
 )
 
 // GatewayConfigurationReconciler reconciles a GatewayConfiguration object
 type GatewayConfigurationReconciler struct {
 	client.Client
 	Scheme *runtime.Scheme
+	Config *config.OperatorConfig
 }
 
 //+kubebuilder:rbac:groups=api.openchoreo.dev,resources=gatewayconfigurations,verbs=get;list;watch;create;update;patch;delete
@@ -47,11 +50,45 @@ type GatewayConfigurationReconciler struct {
 // For more details, check Reconcile and its Result here:
 // - https://pkg.go.dev/sigs.k8s.io/controller-runtime@v0.17.3/pkg/reconcile
 func (r *GatewayConfigurationReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
-	_ = log.FromContext(ctx)
+	log := log.FromContext(ctx)
 
-	// TODO(user): your logic here
+	// Fetch the GatewayConfiguration instance
+	gatewayConfig := &apiv1.GatewayConfiguration{}
+	if err := r.Get(ctx, req.NamespacedName, gatewayConfig); err != nil {
+		log.Error(err, "unable to fetch GatewayConfiguration")
+		return ctrl.Result{}, client.IgnoreNotFound(err)
+	}
+
+	log.Info("Reconciling GatewayConfiguration",
+		"name", gatewayConfig.Name,
+		"namespace", gatewayConfig.Namespace)
+
+	// Apply the gateway manifest
+	if err := r.applyGatewayManifest(ctx, gatewayConfig); err != nil {
+		log.Error(err, "failed to apply gateway manifest")
+		return ctrl.Result{}, err
+	}
 
 	return ctrl.Result{}, nil
+}
+
+// applyGatewayManifest applies the Kubernetes manifest for the gateway
+func (r *GatewayConfigurationReconciler) applyGatewayManifest(ctx context.Context, owner *apiv1.GatewayConfiguration) error {
+	log := log.FromContext(ctx)
+
+	manifestPath := r.Config.Gateway.ManifestPath
+	log.Info("Applying gateway manifest", "path", manifestPath)
+
+	// Create manifest applier
+	applier := k8sutil.NewManifestApplier(r.Client, r.Scheme)
+
+	// Apply manifest with the GatewayConfiguration as owner
+	namespace := owner.Namespace
+	if namespace == "" {
+		namespace = "default"
+	}
+
+	return applier.ApplyManifestFile(ctx, manifestPath, namespace, owner)
 }
 
 // SetupWithManager sets up the controller with the Manager.

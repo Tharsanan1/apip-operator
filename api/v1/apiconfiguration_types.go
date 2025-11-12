@@ -54,10 +54,25 @@ func (in *APIConfigurationWrapper) DeepCopy() *APIConfigurationWrapper {
 // EDIT THIS FILE!  THIS IS SCAFFOLDING FOR YOU TO OWN!
 // NOTE: json tags are required.  Any new fields you add must have json tags for the fields to be serialized.
 
+// GatewayReference defines a reference to a GatewayConfiguration
+type GatewayReference struct {
+	// Name is the name of the GatewayConfiguration
+	// +kubebuilder:validation:Required
+	Name string `json:"name"`
+
+	// Namespace is the namespace of the GatewayConfiguration
+	// If empty, the API's namespace is used
+	// +optional
+	Namespace string `json:"namespace,omitempty"`
+}
+
 // APIConfigurationSpec defines the desired state of APIConfiguration
 type APIConfigurationSpec struct {
-	// INSERT ADDITIONAL SPEC FIELDS - desired state of cluster
-	// Important: Run "make" to regenerate code after modifying this file
+	// GatewayRefs is a list of explicit references to GatewayConfigurations.
+	// If not specified, the API will be selected by gateways based on their APISelector.
+	// If specified, the API will be deployed only to the referenced gateways.
+	// +optional
+	GatewayRefs []GatewayReference `json:"gatewayRefs,omitempty"`
 
 	// APIConfiguration contains the API configuration from the gateway controller
 	APIConfiguration *APIConfigurationWrapper `json:"apiConfiguration,omitempty"`
@@ -65,8 +80,25 @@ type APIConfigurationSpec struct {
 
 // APIConfigurationStatus defines the observed state of APIConfiguration
 type APIConfigurationStatus struct {
-	// INSERT ADDITIONAL STATUS FIELD - define observed state of cluster
-	// Important: Run "make" to regenerate code after modifying this file
+	// Conditions represent the latest available observations of the API's state
+	// +optional
+	Conditions []metav1.Condition `json:"conditions,omitempty"`
+
+	// Phase represents the current phase of the API (Pending, Deployed, Failed)
+	// +optional
+	Phase string `json:"phase,omitempty"`
+
+	// DeployedGateways is a list of gateways where this API is deployed
+	// +optional
+	DeployedGateways []string `json:"deployedGateways,omitempty"`
+
+	// ObservedGeneration reflects the generation of the most recently observed spec
+	// +optional
+	ObservedGeneration int64 `json:"observedGeneration,omitempty"`
+
+	// LastUpdateTime is the last time the status was updated
+	// +optional
+	LastUpdateTime *metav1.Time `json:"lastUpdateTime,omitempty"`
 }
 
 //+kubebuilder:object:root=true

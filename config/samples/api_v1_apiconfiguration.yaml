@@ -1,9 +1,95 @@
+---
+# Example 1: API with explicit gateway references (multiple gateways)
 apiVersion: api.openchoreo.dev/v1
 kind: APIConfiguration
 metadata:
   labels:
     app.kubernetes.io/name: open-choreo-operator
     app.kubernetes.io/managed-by: kustomize
-  name: apiconfiguration-sample
+  name: api-with-gateway-refs
+  namespace: prod-apis
 spec:
-  # TODO(user): Add fields here
+  # Explicit references to multiple specific gateways
+  gatewayRefs:
+    - name: cluster-gateway
+      namespace: default
+    - name: backup-gateway
+      namespace: default
+  
+  apiConfiguration:
+    # Your WSO2 gateway API configuration here
+    # This wraps the APIConfiguration from gateway-controller
+
+---
+# Example 2: API with single gateway reference
+apiVersion: api.openchoreo.dev/v1
+kind: APIConfiguration
+metadata:
+  labels:
+    app.kubernetes.io/name: open-choreo-operator
+    app.kubernetes.io/managed-by: kustomize
+  name: api-with-single-gateway
+  namespace: prod-apis
+spec:
+  # Reference to a single gateway (still uses list syntax)
+  gatewayRefs:
+    - name: cluster-gateway
+  
+  apiConfiguration:
+    # Your API configuration
+
+---
+# Example 3: API using label-based selection
+apiVersion: api.openchoreo.dev/v1
+kind: APIConfiguration
+metadata:
+  labels:
+    app.kubernetes.io/name: open-choreo-operator
+    app.kubernetes.io/managed-by: kustomize
+    # Labels for gateway selection
+    gateway: "platform-gateway"
+    environment: "production"
+    team: "platform"
+    tier: "stable"
+  name: api-with-labels
+  namespace: platform-team
+spec:
+  # No gatewayRefs - will be selected by label-selector-gateway
+  # based on the labels above
+  
+  apiConfiguration:
+    # Your API configuration
+
+---
+# Example 4: API in specific namespace (for namespaced gateway)
+apiVersion: api.openchoreo.dev/v1
+kind: APIConfiguration
+metadata:
+  labels:
+    app.kubernetes.io/name: open-choreo-operator
+    app.kubernetes.io/managed-by: kustomize
+  name: api-in-dev-namespace
+  namespace: dev-apis
+spec:
+  # No gatewayRefs - will be selected by namespaced-gateway
+  # because this is in the "dev-apis" namespace
+  
+  apiConfiguration:
+    # Your API configuration
+
+---
+# Example 5: API that will be picked by cluster-scoped gateway
+apiVersion: api.openchoreo.dev/v1
+kind: APIConfiguration
+metadata:
+  labels:
+    app.kubernetes.io/name: open-choreo-operator
+    app.kubernetes.io/managed-by: kustomize
+  name: api-any-namespace
+  namespace: any-namespace
+spec:
+  # No gatewayRefs - will be selected by cluster-gateway
+  # because cluster-gateway accepts APIs from any namespace
+  
+  apiConfiguration:
+    # Your API configuration

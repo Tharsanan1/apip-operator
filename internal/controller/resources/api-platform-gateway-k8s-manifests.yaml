@@ -95,18 +95,23 @@ spec:
             - name: GATEWAY_STORAGE_TYPE
               value: sqlite
           image: wso2/gateway-controller:latest
+          imagePullPolicy: IfNotPresent
           livenessProbe:
-            exec:
-              command:
-                - wget
-                - --quiet
-                - --tries=1
-                - --spider
-                - http://localhost:9090/health
+            httpGet:
+              path: /health
+              port: 9090
             failureThreshold: 3
             initialDelaySeconds: 10
             periodSeconds: 10
             timeoutSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 9090
+            failureThreshold: 3
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 3
           name: gateway-controller
           ports:
             - containerPort: 9090
@@ -273,18 +278,23 @@ spec:
             - name: XDS_SERVER_PORT
               value: "18000"
           image: wso2/gateway-router:latest
+          imagePullPolicy: IfNotPresent
           livenessProbe:
-            exec:
-              command:
-                - wget
-                - --quiet
-                - --tries=1
-                - --spider
-                - http://localhost:9901/ready
+            httpGet:
+              path: /ready
+              port: 9901
             failureThreshold: 3
             initialDelaySeconds: 30
             periodSeconds: 10
             timeoutSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: 9901
+            failureThreshold: 3
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            timeoutSeconds: 3
           name: router
           ports:
             - containerPort: 8080
@@ -318,13 +328,28 @@ spec:
     spec:
       containers:
         - args:
-            - -addr
-            - :5000
-            - -pretty
-          image: renukafernando/request-info:latest
+            - "-text=Hello from sample backend! Request received successfully."
+            - "-listen=:5000"
+          image: hashicorp/http-echo:latest
           name: sample-backend
           ports:
             - containerPort: 5000
               protocol: TCP
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 5000
+            failureThreshold: 3
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 5000
+            failureThreshold: 3
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 3
       restartPolicy: Always
 

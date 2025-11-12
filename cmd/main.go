@@ -35,6 +35,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/webhook"
 
 	apiv1 "github.com/openchoreo/openchoreo/api/v1"
+	"github.com/openchoreo/openchoreo/internal/config"
 	"github.com/openchoreo/openchoreo/internal/controller"
 	//+kubebuilder:scaffold:imports
 )
@@ -57,8 +58,11 @@ func main() {
 	var probeAddr string
 	var secureMetrics bool
 	var enableHTTP2 bool
+	var manifestPath string
+
 	flag.StringVar(&metricsAddr, "metrics-bind-address", ":8080", "The address the metric endpoint binds to.")
 	flag.StringVar(&probeAddr, "health-probe-bind-address", ":8081", "The address the probe endpoint binds to.")
+	flag.StringVar(&manifestPath, "gateway-manifest-path", "", "Path to the gateway Kubernetes manifest file.")
 	flag.BoolVar(&enableLeaderElection, "leader-elect", false,
 		"Enable leader election for controller manager. "+
 			"Enabling this will ensure there is only one active controller manager.")
@@ -73,6 +77,29 @@ func main() {
 	flag.Parse()
 
 	ctrl.SetLogger(zap.New(zap.UseFlagOptions(&opts)))
+
+	// Load operator configuration
+	cfg, err := config.LoadConfig()
+	if err != nil {
+		setupLog.Error(err, "unable to load configuration")
+		os.Exit(1)
+	}
+
+	// Override manifest path if provided via flag
+	if manifestPath != "" {
+		cfg.Gateway.ManifestPath = manifestPath
+		// Re-validate after override
+		if err := cfg.Validate(); err != nil {
+			setupLog.Error(err, "invalid manifest path provided")
+			os.Exit(1)
+		}
+	}
+
+	setupLog.Info("Loaded operator configuration",
+		"manifestPath", cfg.Gateway.ManifestPath,
+		"controlPlaneHost", cfg.Gateway.ControlPlaneHost,
+		"storageType", cfg.Gateway.StorageType,
+	)
 
 	// if the enable-http2 flag is false (the default), http/2 should be disabled
 	// due to its vulnerabilities. More specifically, disabling http/2 will
@@ -125,6 +152,7 @@ func main() {
 	if err = (&controller.GatewayConfigurationReconciler{
 		Client: mgr.GetClient(),
 		Scheme: mgr.GetScheme(),
+		Config: cfg,
 	}).SetupWithManager(mgr); err != nil {
 		setupLog.Error(err, "unable to create controller", "controller", "GatewayConfiguration")
 		os.Exit(1)
@@ -132,6 +160,7 @@ func main() {
 	if err = (&controller.APIConfigurationReconciler{
 		Client: mgr.GetClient(),
 		Scheme: mgr.GetScheme(),
+		Config: cfg,
 	}).SetupWithManager(mgr); err != nil {
 		setupLog.Error(err, "unable to create controller", "controller", "APIConfiguration")
 		os.Exit(1)

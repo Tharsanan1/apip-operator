@@ -25,12 +25,14 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/log"
 
 	apiv1 "github.com/openchoreo/openchoreo/api/v1"
+	"github.com/openchoreo/openchoreo/internal/config"
 )
 
 // APIConfigurationReconciler reconciles a APIConfiguration object
 type APIConfigurationReconciler struct {
 	client.Client
 	Scheme *runtime.Scheme
+	Config *config.OperatorConfig
 }
 
 //+kubebuilder:rbac:groups=api.openchoreo.dev,resources=apiconfigurations,verbs=get;list;watch;create;update;patch;delete
@@ -47,9 +49,22 @@ type APIConfigurationReconciler struct {
 // For more details, check Reconcile and its Result here:
 // - https://pkg.go.dev/sigs.k8s.io/controller-runtime@v0.17.3/pkg/reconcile
 func (r *APIConfigurationReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
-	_ = log.FromContext(ctx)
+	log := log.FromContext(ctx)
 
-	// TODO(user): your logic here
+	// Fetch the APIConfiguration instance
+	apiConfig := &apiv1.APIConfiguration{}
+	if err := r.Get(ctx, req.NamespacedName, apiConfig); err != nil {
+		log.Error(err, "unable to fetch APIConfiguration")
+		return ctrl.Result{}, client.IgnoreNotFound(err)
+	}
+
+	log.Info("Reconciling APIConfiguration",
+		"name", apiConfig.Name,
+		"namespace", apiConfig.Namespace)
+
+	// TODO: Implement API configuration logic here
+	// For now, just log that we received it
+	log.Info("APIConfiguration received, processing not yet implemented")
 
 	return ctrl.Result{}, nil
 }
