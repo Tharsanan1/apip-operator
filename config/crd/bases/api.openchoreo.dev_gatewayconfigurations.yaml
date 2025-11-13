@@ -1224,6 +1224,11 @@ spec:
             description: GatewayConfigurationStatus defines the observed state of
               GatewayConfiguration
             properties:
+              appliedGeneration:
+                description: AppliedGeneration tracks the latest spec generation that
+                  was successfully applied to the cluster
+                format: int64
+                type: integer
               conditions:
                 description: Conditions represent the latest available observations
                   of the gateway's state
@@ -1307,6 +1312,11 @@ spec:
               phase:
                 description: Phase represents the current phase of the gateway (Pending,
                   Ready, Failed)
+                enum:
+                - Reconciling
+                - Ready
+                - Failed
+                - Deleting
                 type: string
               selectedAPIs:
                 description: SelectedAPIs is the count of APIs currently selected

@@ -35,3 +35,10 @@ func DeleteManifest(ctx context.Context, client client.Client, scheme *runtime.S
 	applier := NewManifestApplier(client, scheme)
 	return applier.DeleteManifestResources(ctx, manifestPath, namespace)
 }
+
+// ApplyManifestTemplate is a convenience function to apply a manifest template with data in one call
+// This is useful for quick operations where you don't need to reuse the applier
+func ApplyManifestTemplate(ctx context.Context, client client.Client, scheme *runtime.Scheme, templatePath, namespace string, owner client.Object, data interface{}) error {
+	applier := NewManifestApplier(client, scheme)
+	return applier.ApplyManifestTemplate(ctx, templatePath, namespace, owner, data)
+}

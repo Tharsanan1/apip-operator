@@ -23,6 +23,22 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
+// APIConditionReady is the canonical Ready condition type for APIConfiguration
+const APIConditionReady = "Ready"
+
+// APIPhase represents the lifecycle phase of an APIConfiguration
+// +kubebuilder:validation:Enum=Pending;Deployed;Failed
+type APIPhase string
+
+const (
+	// APIPhasePending indicates the controller is waiting to deploy the API
+	APIPhasePending APIPhase = "Pending"
+	// APIPhaseDeployed indicates the API has been deployed to all target gateways
+	APIPhaseDeployed APIPhase = "Deployed"
+	// APIPhaseFailed indicates the controller failed to deploy the API
+	APIPhaseFailed APIPhase = "Failed"
+)
+
 // APIConfigurationWrapper wraps the external APIConfiguration type to add deep copy support
 // +kubebuilder:object:generate=true
 type APIConfigurationWrapper struct {
@@ -86,7 +102,7 @@ type APIConfigurationStatus struct {
 
 	// Phase represents the current phase of the API (Pending, Deployed, Failed)
 	// +optional
-	Phase string `json:"phase,omitempty"`
+	Phase APIPhase `json:"phase,omitempty"`
 
 	// DeployedGateways is a list of gateways where this API is deployed
 	// +optional

@@ -166,6 +166,24 @@ type GatewayStorage struct {
 	ConnectionSecretRef *corev1.SecretKeySelector `json:"connectionSecretRef,omitempty"`
 }
 
+// GatewayConditionReady is the canonical Ready condition type for GatewayConfiguration
+const GatewayConditionReady = "Ready"
+
+// GatewayPhase represents the lifecycle phase of a GatewayConfiguration
+// +kubebuilder:validation:Enum=Reconciling;Ready;Failed;Deleting
+type GatewayPhase string
+
+const (
+	// GatewayPhaseReconciling indicates the controller is reconciling resources
+	GatewayPhaseReconciling GatewayPhase = "Reconciling"
+	// GatewayPhaseReady indicates the gateway is fully reconciled
+	GatewayPhaseReady GatewayPhase = "Ready"
+	// GatewayPhaseFailed indicates the gateway failed to reconcile
+	GatewayPhaseFailed GatewayPhase = "Failed"
+	// GatewayPhaseDeleting indicates the gateway is being deleted and cleanup is running
+	GatewayPhaseDeleting GatewayPhase = "Deleting"
+)
+
 // GatewayConfigurationStatus defines the observed state of GatewayConfiguration
 type GatewayConfigurationStatus struct {
 	// Conditions represent the latest available observations of the gateway's state
@@ -174,7 +192,7 @@ type GatewayConfigurationStatus struct {
 
 	// Phase represents the current phase of the gateway (Pending, Ready, Failed)
 	// +optional
-	Phase string `json:"phase,omitempty"`
+	Phase GatewayPhase `json:"phase,omitempty"`
 
 	// SelectedAPIs is the count of APIs currently selected by this gateway
 	// +optional
@@ -183,6 +201,10 @@ type GatewayConfigurationStatus struct {
 	// ObservedGeneration reflects the generation of the most recently observed spec
 	// +optional
 	ObservedGeneration int64 `json:"observedGeneration,omitempty"`
+
+	// AppliedGeneration tracks the latest spec generation that was successfully applied to the cluster
+	// +optional
+	AppliedGeneration int64 `json:"appliedGeneration,omitempty"`
 
 	// LastUpdateTime is the last time the status was updated
 	// +optional

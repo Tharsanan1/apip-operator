@@ -1,0 +1,83 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: manager-role
+rules:
+- apiGroups:
+  - ""
+  resources:
+  - configmaps
+  - persistentvolumeclaims
+  - services
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - api.openchoreo.dev
+  resources:
+  - apiconfigurations
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - api.openchoreo.dev
+  resources:
+  - apiconfigurations/finalizers
+  verbs:
+  - update
+- apiGroups:
+  - api.openchoreo.dev
+  resources:
+  - apiconfigurations/status
+  verbs:
+  - get
+  - patch
+  - update
+- apiGroups:
+  - api.openchoreo.dev
+  resources:
+  - gatewayconfigurations
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - api.openchoreo.dev
+  resources:
+  - gatewayconfigurations/finalizers
+  verbs:
+  - update
+- apiGroups:
+  - api.openchoreo.dev
+  resources:
+  - gatewayconfigurations/status
+  verbs:
+  - get
+  - patch
+  - update
+- apiGroups:
+  - apps
+  resources:
+  - deployments
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch

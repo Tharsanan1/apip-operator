@@ -21,7 +21,10 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"strings"
+	"text/template"
 
+	yamlv2 "gopkg.in/yaml.v2"
 	"k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime"
@@ -152,7 +155,16 @@ func (m *ManifestApplier) applyResource(ctx context.Context, obj *unstructured.U
 		return fmt.Errorf("failed to get existing resource: %w", err)
 	}
 
-	// Resource exists, update it
+	// Resource exists
+	// Skip update for PersistentVolumeClaims as they have immutable fields once bound
+	if obj.GetKind() == "PersistentVolumeClaim" {
+		log.Info("Skipping update for existing PVC (immutable when bound)",
+			"name", obj.GetName(),
+			"namespace", obj.GetNamespace())
+		return nil
+	}
+
+	// Update other resources
 	obj.SetResourceVersion(existing.GetResourceVersion())
 	return m.client.Update(ctx, obj)
 }
@@ -229,6 +241,122 @@ func (m *ManifestApplier) DeleteManifestResources(ctx context.Context, manifestP
 	log.Info("Successfully deleted all resources from manifest",
 		"path", manifestPath,
 		"count", deletedCount)
+
+	return nil
+}
+
+// ApplyManifestTemplate reads a YAML template file, renders it with the provided data, and applies all resources
+func (m *ManifestApplier) ApplyManifestTemplate(ctx context.Context, templatePath string, namespace string, owner client.Object, data interface{}) error {
+	log := log.FromContext(ctx)
+
+	log.Info("Reading manifest template file", "path", templatePath)
+
+	// Read the template file
+	templateData, err := os.ReadFile(templatePath)
+	if err != nil {
+		return fmt.Errorf("failed to read manifest template file: %w", err)
+	}
+
+	// Create template with custom functions
+	funcMap := template.FuncMap{
+		"toYaml": func(v interface{}) string {
+			data, err := yamlv2.Marshal(v)
+			if err != nil {
+				return ""
+			}
+			return strings.TrimSuffix(string(data), "\n")
+		},
+		"nindent": func(spaces int, v string) string {
+			indent := strings.Repeat(" ", spaces)
+			lines := strings.Split(v, "\n")
+			result := make([]string, len(lines))
+			for i, line := range lines {
+				if line != "" {
+					result[i] = indent + line
+				} else {
+					result[i] = ""
+				}
+			}
+			return "\n" + strings.Join(result, "\n")
+		},
+	}
+
+	// Parse and execute the template
+	tmpl, err := template.New("manifest").Funcs(funcMap).Parse(string(templateData))
+	if err != nil {
+		return fmt.Errorf("failed to parse manifest template: %w", err)
+	}
+
+	var renderedManifest bytes.Buffer
+	if err := tmpl.Execute(&renderedManifest, data); err != nil {
+		return fmt.Errorf("failed to execute manifest template: %w", err)
+	}
+
+	log.V(1).Info("Rendered manifest template", "content", renderedManifest.String())
+
+	// Parse and apply resources
+	decoder := yaml.NewYAMLOrJSONDecoder(bytes.NewReader(renderedManifest.Bytes()), 4096)
+	appliedCount := 0
+	errorCount := 0
+
+	for {
+		var rawObj runtime.RawExtension
+		if err := decoder.Decode(&rawObj); err != nil {
+			if err.Error() == "EOF" {
+				break
+			}
+			log.Error(err, "Failed to decode resource, skipping")
+			errorCount++
+			continue
+		}
+
+		// Skip empty documents
+		if len(rawObj.Raw) == 0 {
+			continue
+		}
+
+		// Convert to unstructured object
+		obj := &unstructured.Unstructured{}
+		if err := yaml.Unmarshal(rawObj.Raw, obj); err != nil {
+			log.Error(err, "Failed to unmarshal resource, skipping")
+			errorCount++
+			continue
+		}
+
+		// Skip empty objects
+		if obj.GetKind() == "" {
+			continue
+		}
+
+		// Set namespace if not specified
+		if obj.GetNamespace() == "" && namespace != "" {
+			obj.SetNamespace(namespace)
+		}
+
+		// Apply the resource
+		if err := m.applyResource(ctx, obj, owner); err != nil {
+			log.Error(err, "Failed to apply resource",
+				"kind", obj.GetKind(),
+				"name", obj.GetName(),
+				"namespace", obj.GetNamespace())
+			errorCount++
+			continue
+		}
+
+		log.Info("Applied resource from template",
+			"kind", obj.GetKind(),
+			"name", obj.GetName(),
+			"namespace", obj.GetNamespace())
+		appliedCount++
+	}
+
+	if errorCount > 0 {
+		return fmt.Errorf("applied %d resources with %d errors", appliedCount, errorCount)
+	}
+
+	log.Info("Successfully applied all resources from manifest template",
+		"path", templatePath,
+		"count", appliedCount)
 
 	return nil
 }

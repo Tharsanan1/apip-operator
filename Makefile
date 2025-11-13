@@ -1,5 +1,7 @@
 # Image URL to use all building/pushing image targets
-IMG ?= controller:latest
+IMG ?= oc-apipg-controller:latest
+## Default debug image name (can be overridden by setting DEBUG_IMG)
+DEBUG_IMG ?= $(IMG)-debug
 # ENVTEST_K8S_VERSION refers to the version of kubebuilder assets to be downloaded by envtest binary.
 ENVTEST_K8S_VERSION = 1.29.0
 
@@ -92,6 +94,16 @@ run: manifests generate fmt vet ## Run a controller from your host.
 .PHONY: docker-build
 docker-build: ## Build docker image with the manager.
 	$(CONTAINER_TOOL) build -t ${IMG} .
+
+##@ Debug image
+.PHONY: docker-build-debug
+docker-build-debug: ## Build debug docker image (uses Dockerfile.debug). Set DEBUG_IMG to override.
+	@echo "Building debug image ${DEBUG_IMG}"
+	$(CONTAINER_TOOL) build -f Dockerfile.debug -t ${DEBUG_IMG} .
+
+.PHONY: docker-push-debug
+docker-push-debug: ## Push debug docker image (uses DEBUG_IMG).
+	$(CONTAINER_TOOL) push ${DEBUG_IMG}
 
 .PHONY: docker-push
 docker-push: ## Push docker image with the manager.

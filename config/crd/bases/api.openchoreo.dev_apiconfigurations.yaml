@@ -218,6 +218,10 @@ spec:
               phase:
                 description: Phase represents the current phase of the API (Pending,
                   Deployed, Failed)
+                enum:
+                - Pending
+                - Deployed
+                - Failed
                 type: string
             type: object
         type: object

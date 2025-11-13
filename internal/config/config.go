@@ -38,7 +38,11 @@ type OperatorConfig struct {
 // GatewayConfig holds configuration for gateway deployments
 type GatewayConfig struct {
 	// ManifestPath is the path to the Kubernetes manifest file to apply
+	// Deprecated: Use ManifestTemplatePath instead
 	ManifestPath string
+
+	// ManifestTemplatePath is the path to the templated Kubernetes manifest file
+	ManifestTemplatePath string
 
 	// ControlPlaneHost is the gateway control plane host
 	ControlPlaneHost string
@@ -84,14 +88,15 @@ type LoggingConfig struct {
 func NewDefaultConfig() *OperatorConfig {
 	return &OperatorConfig{
 		Gateway: GatewayConfig{
-			ManifestPath:       "internal/controller/resources/api-platform-gateway-k8s-manifests.yaml",
-			ControlPlaneHost:   "host.docker.internal:8443",
-			ControlPlaneToken:  "",
-			StorageType:        "sqlite",
-			StorageSQLitePath:  "./data/gateway.db",
-			DefaultImage:       "wso2/gateway-controller:latest",
-			DefaultRouterImage: "envoyproxy/envoy:v1.28-latest",
-			DefaultReplicas:    1,
+			ManifestPath:         "internal/controller/resources/api-platform-gateway-k8s-manifests.yaml",
+			ManifestTemplatePath: "internal/controller/resources/api-platform-gateway-k8s-manifests.yaml.tmpl",
+			ControlPlaneHost:     "host.docker.internal:8443",
+			ControlPlaneToken:    "",
+			StorageType:          "sqlite",
+			StorageSQLitePath:    "./data/gateway.db",
+			DefaultImage:         "wso2/gateway-controller:latest",
+			DefaultRouterImage:   "wso2/gateway-router:latest",
+			DefaultReplicas:      1,
 		},
 		Reconciliation: ReconciliationConfig{
 			SyncPeriod:              10 * time.Minute,
@@ -111,6 +116,10 @@ func LoadConfig() (*OperatorConfig, error) {
 	// Load from environment variables
 	if manifestPath := os.Getenv("GATEWAY_MANIFEST_PATH"); manifestPath != "" {
 		cfg.Gateway.ManifestPath = manifestPath
+	}
+
+	if manifestTemplatePath := os.Getenv("GATEWAY_MANIFEST_TEMPLATE_PATH"); manifestTemplatePath != "" {
+		cfg.Gateway.ManifestTemplatePath = manifestTemplatePath
 	}
 
 	if cpHost := os.Getenv("GATEWAY_CONTROLPLANE_HOST"); cpHost != "" {

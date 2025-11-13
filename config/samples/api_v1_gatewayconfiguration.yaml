@@ -15,7 +15,7 @@ spec:
     scope: Cluster
   
   infrastructure:
-    replicas: 2
+    replicas: 1
     resources:
       requests:
         cpu: "500m"
@@ -31,7 +31,6 @@ spec:
   
   storage:
     type: sqlite
-    sqlitePath: "/data/gateway.db"
 
 ---
 # Example 2: Namespace-scoped Gateway
@@ -88,7 +87,7 @@ spec:
         values: ["experimental"]
   
   infrastructure:
-    replicas: 3
+    replicas: 1
     resources:
       requests:
         cpu: "1"
@@ -96,27 +95,6 @@ spec:
       limits:
         cpu: "4"
         memory: "8Gi"
-    nodeSelector:
-      workload: "gateway"
-    tolerations:
-      - key: "dedicated"
-        operator: "Equal"
-        value: "gateway"
-        effect: "NoSchedule"
-  
-  controlPlane:
-    host: "platform-control-plane:8443"
-    tokenSecretRef:
-      name: gateway-auth-token
-      key: token
-    tls:
-      enabled: true
-      certSecretRef:
-        name: gateway-tls-cert
-        key: tls.crt
   
   storage:
-    type: postgres
-    connectionSecretRef:
-      name: gateway-postgres-connection
-      key: connection-string
+    type: sqlite
